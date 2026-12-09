@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Christmas Block Blast</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh; overflow-x: hidden; text-align: center;
+      font-family: Arial, sans-serif; color: white;
+      background: linear-gradient(160deg,#071d32,#102f48,#153d50);
+    }
+    .snow {
+      position: fixed; inset: 0; pointer-events: none; z-index: 5;
+      background-image:
+        radial-gradient(white 2px,transparent 3px),
+        radial-gradient(#c9f4ff 2px,transparent 3px);
+      background-size: 80px 80px,120px 120px;
+      background-position: 0 0,40px 30px;
+      opacity: .35; animation: snow 12s linear infinite;
+    }
+    @keyframes snow { to { background-position: 0 400px,40px 430px; } }
+    .decor { position: fixed; font-size: 35px; opacity: .65; pointer-events: none; }
+    .d1 { top:12px;left:15px; } .d2 { top:20px;right:15px; }
+    .d3 { bottom:15px;left:15px; } .d4 { bottom:15px;right:15px; }
+    .screen {
+      display: none; min-height: 100vh; padding: 30px 12px;
+      position: relative; z-index: 2;
+    }
+    .screen.active {
+      display:flex; flex-direction:column; align-items:center; justify-content:center;
+    }
+    h1 {
+      font-size:clamp(32px,8vw,55px); color:#fff;
+      text-shadow:0 4px #0b5264,0 0 20px #37eaff; margin-bottom:12px;
+    }
+    .subtitle { color:#bcefff; margin-bottom:30px; }
+    .panel {
+      background:rgba(15,48,70,.85); border:2px solid rgba(115,230,255,.4);
+      border-radius:30px; padding:25px 20px; width:min(440px,95vw);
+      box-shadow:0 15px 40px #0007;
+    }
+    button {
+      border:none; cursor:pointer; color:white; font-weight:bold;
+      border-radius:50px; padding:16px 27px; font-size:16px;
+      background:linear-gradient(135deg,#15c8dc,#1474d6);
+      box-shadow:0 6px 0 #07508a,0 10px 20px #0005; transition:.2s;
+    }
+    button:active { transform:translateY(5px); box-shadow:0 1px 0 #07508a; }
+    .menu-buttons { display:flex; flex-direction:column; gap:18px; }
+    .secondary {
+      background:linear-gradient(135deg,#36b879,#16895b);
+      box-shadow:0 6px 0 #075a3c;
+    }
+    .round {
+      width:52px; height:52px; padding:0; display:grid; place-items:center; font-size:21px;
+    }
+    .topbar {
+      display:flex; justify-content:space-between; align-items:center;
+      width:min(440px,95vw); margin-bottom:15px;
+    }
+    .info { display:flex; gap:10px; margin-bottom:18px; }
+    .info span {
+      background:#153f5c; border:1px solid #53d9f4; border-radius:18px;
+      padding:10px 16px; font-weight:bold;
+    }
+    #board {
+      display:grid; grid-template-columns:repeat(9,1fr); gap:4px;
+      width:min(92vw,410px); aspect-ratio:1; background:#09263b;
+      border:4px solid #367b99; padding:5px; border-radius:18px;
+      box-shadow:0 10px 30px #0008;
+    }
+    .cell {
+      background:#17425b; border-radius:5px; cursor:pointer;
+      transition:.15s; border:1px solid #28617b;
+    }
+    .cell.filled {
+      background:var(--color); border:2px solid #ffffff55;
+      box-shadow:inset 0 3px 5px #ffffff44;
+    }
+    #pieces {
+      display:flex; justify-content:center; gap:10px; margin-top:25px;
+      width:min(440px,95vw);
+    }
+    .piece {
+      flex:1; min-height:95px; display:flex; align-items:center; justify-content:center;
+      background:#123751; border:2px solid #3985a5; border-radius:18px;
+      cursor:pointer; padding:8px;
+    }
+    .piece.selected { border-color:#ffff75; box-shadow:0 0 18px #ffed64; }
+    .mini { display:grid; gap:3px; }
+    .mini-cell { width:17px; height:17px; border-radius:4px; }
+    .help { color:#c5eaff; margin-top:15px; font-size:13px; }
+    #levelGrid {
+      display:grid; grid-template-columns:repeat(5,1fr); gap:10px; margin-bottom:25px;
+    }
+    .level {
+      padding:12px 0; border-radius:14px; background:#1d5770;
+      border:1px solid #5ec9e8;
+    }
+    .level.locked { opacity:.4; }
+    @media(max-width:350px) {
+      #board { gap:2px; padding:3px; }
+      #pieces { gap:5px; }
+      .mini-cell { width:13px; height:13px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="snow"></div>
+  <div class="decor d1">🎄</div>
+  <div class="decor d2">⭐</div>
+  <div class="decor d3">🎁</div>
+  <div class="decor d4">❄️</div>
+
+  <section id="menu" class="screen active">
+    <h1>🎄 BLOCK BLAST 🎄</h1>
+    <p class="subtitle">❄️ CHRISTMAS EDITION ❄️</p>
+    <div class="panel">
+      <h2 style="margin-bottom:20px">Bienvenue ! 🎅</h2>
+      <div class="menu-buttons">
+        <button onclick="newGame()">🎮 NOUVELLE PARTIE</button>
+        <button class="secondary" onclick="showLevels()">🏆 NIVEAUX</button>
+        <button onclick="showHelp()">❔ COMMENT JOUER</button>
+      </div>
+      <p style="margin-top:25px;color:#a8e9ff">⭐ 100 niveaux à découvrir ⭐</p>
+    </div>
+  </section>
+
+  <section id="game" class="screen">
+    <div class="topbar">
+      <button class="round" onclick="goMenu()">⌂</button>
+      <h2>🎄 BLOCK BLAST</h2>
+      <button class="round" onclick="showHelp()">?</button>
+    </div>
+    <div class="info">
+      <span>⭐ <b id="score">0</b></span>
+      <span>🏆 Niveau <b id="level">1</b>/100</span>
+    </div>
+    <div id="board"></div>
+    <p style="margin-top:20px;color:#b9edff">Choisis un bloc puis touche la grille !</p>
+    <div id="pieces"></div>
+    <p class="help">🎁 Complète des lignes et colonnes pour marquer des points !</p>
+  </section>
+
+  <section id="levelScreen" class="screen">
+    <h1>🏆 NIVEAUX</h1>
+    <div class="panel">
+      <h2 style="margin-bottom:20px">Choisis ton niveau</h2>
+      <div id="levelGrid"></div>
+      <button onclick="goMenu()">RETOUR</button>
+    </div>
+  </section>
+
+  <section id="helpScreen" class="screen">
+    <h1>❄️ COMMENT JOUER</h1>
+    <div class="panel">
+      <p style="line-height:2">
+        🎮 Choisis un des trois blocs.<br>
+        🧊 Place-le sur la grande grille.<br>
+        ⭐ Complète une ligne ou une colonne.<br>
+        🎁 Les blocs disparaissent et tu gagnes des points.<br>
+        🏆 Passe les niveaux jusqu'au niveau 100 !
+      </p>
+      <br>
+      <button onclick="goMenu()">J'AI COMPRIS !</button>
+    </div>
+  </section>
+
+  <script>
+    const SIZE = 9;
+    const shapes = [
+      [[0,0]], [[0,0],[0,1]], [[0,0],[1,0]],
+      [[0,0],[0,1],[0,2]], [[0,0],[1,0],[2,0]],
+      [[0,0],[0,1],[1,0],[1,1]],
+      [[0,0],[0,1],[0,2],[1,1]],
+      [[0,0],[1,0],[2,0],[2,1]],
+      [[0,0],[0,1],[0,2],[0,3]],
+      [[0,0],[1,0],[1,1],[1,2]],
+      [[0,0],[0,1],[1,1],[1,2]],
+      [[0,0],[1,0],[2,0],[0,1],[1,1],[2,1]]
+    ];
+    const colors = ["#25c7ed","#ffb33f","#ed63aa","#a77aff","#56df9c","#ff6c65","#e5d94d"];
+
+    let board = [];
+    let pieces = [];
+    let selected = -1;
+    let score = 0;
+    let level = 1;
+    let bestLevel = 1;
+
+    function show(id) {
+      document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+    }
+    function goMenu() { show("menu"); }
+    function newGame() {
+      board = Array(SIZE * SIZE).fill(null);
+      score = 0;
+      level = 1;
+      selected = -1;
+      updateInfo();
+      createBoard();
+      createPieces();
+      show("game");
+    }
+    function createBoard() {
+      const el = document.getElementById("board");
+      el.innerHTML = "";
+      board.forEach((value,i) => {
+        const cell = document.createElement("div");
+        cell.className = "cell";
+        cell.dataset.index = i;
+        if (value) {
+          cell.classList.add("filled");
+          cell.style.setProperty("--color",value);
+        }
+        cell.onclick = () => placePiece(i);
+        el.appendChild(cell);
+      });
+    }
+    function createPieces() {
+      pieces = [];
+      for (let i=0;i<3;i++) {
+        const shape = shapes[Math.floor(Math.random()*shapes.length)];
+        pieces.push({
+          shape,
+          color: colors[Math.floor(Math.random()*colors.length)]
+        });
+      }
+      selected = -1;
+      renderPieces();
+    }
+    function renderPieces() {
+      const container = document.getElementById("pieces");
+      container.innerHTML = "";
+      pieces.forEach((piece,index) => {
+        const box = document.createElement("div");
+        box.className = "piece" + (selected===index ? " selected" : "");
+        if (piece) {
+          const mini = document.createElement("div");
+          mini.className = "mini";
+          const maxX = Math.max(...piece.shape.map(p=>p[0]))+1;
+          const maxY = Math.max(...piece.shape.map(p=>p[1]))+1;
+          mini.style.gridTemplateColumns = `repeat(${maxY},17px)`;
+          for (let y=0;y<maxX;y++) {
+            for (let x=0;x<maxY;x++) {
+              const c = document.createElement("div");
+              c.className = "mini-cell";
+              if (piece.shape.some(p=>p[0]===y && p[1]===x)) c.style.background = piece.color;
+              mini.appendChild(c);
+            }
+          }
+          box.appendChild(mini);
+          box.onclick = () => { selected=index; renderPieces(); };
+        }
+        container.appendChild(box);
+      });
+    }
+    function placePiece(index) {
+      if (selected<0 || !pieces[selected]) return;
+      const piece = pieces[selected];
+      const row = Math.floor(index/SIZE);
+      const col = index%SIZE;
+      for (const [dy,dx] of piece.shape) {
+        const r=row+dy;
+        const c=col+dx;
+        if (r>=SIZE || c>=SIZE || board[r*SIZE+c]) return;
+      }
+      for (const [dy,dx] of piece.shape) board[(row+dy)*SIZE+col+dx] = piece.color;
+      score += piece.shape.length*10;
+      pieces[selected] = null;
+      selected = -1;
+      clearLines();
+      updateInfo();
+      createBoard();
+      renderPieces();
+      if (pieces.every(p=>p===null)) createPieces();
+      if (!canPlay()) {
+        setTimeout(() => {
+          alert("🎄 Partie terminée ! Score : "+score);
+          goMenu();
+        },200);
+      }
+    }
+    function clearLines() {
+      const clear = new Set();
+      for (let r=0;r<SIZE;r++) {
+        if (board.slice(r*SIZE,(r+1)*SIZE).every(Boolean)) {
+          for (let c=0;c<SIZE;c++) clear.add(r*SIZE+c);
+        }
+      }
+      for (let c=0;c<SIZE;c++) {
+        let full=true;
+        for (let r=0;r<SIZE;r++) if (!board[r*SIZE+c]) full=false;
+        if (full) for (let r=0;r<SIZE;r++) clear.add(r*SIZE+c);
+      }
+      if (clear.size>0) {
+        clear.forEach(i=>board[i]=null);
+        score += clear.size*15;
+        if (score>=level*250 && level<100) {
+          level++;
+          bestLevel=Math.max(bestLevel,level);
+          alert("🎉 BRAVO ! Niveau "+level+" débloqué !");
+        }
+      }
+    }
+    function canPlay() {
+      return pieces.some(piece => {
+        if (!piece) return false;
+        for (let r=0;r<SIZE;r++) {
+          for (let c=0;c<SIZE;c++) {
+            if (piece.shape.every(([dy,dx]) => r+dy<SIZE && c+dx<SIZE && !board[(r+dy)*SIZE+c+dx])) return true;
+          }
+        }
+        return false;
+      });
+    }
+    function updateInfo() {
+      document.getElementById("score").textContent=score;
+      document.getElementById("level").textContent=level;
+    }
+    function showLevels() {
+      const grid=document.getElementById("levelGrid");
+      grid.innerHTML="";
+      for (let i=1;i<=100;i++) {
+        const b=document.createElement("button");
+        b.className="level"+(i>bestLevel?" locked":"");
+        b.textContent=i>bestLevel?"🔒":i;
+        if (i<=bestLevel) {
+          b.onclick=()=>{ newGame(); level=i; updateInfo(); };
+        }
+        grid.appendChild(b);
+      }
+      show("levelScreen");
+    }
+    function showHelp() { show("helpScreen"); }
+  </script>
+</body>
+</html>
